@@ -1,0 +1,5 @@
+truck.db
+*.db
+__pycache__/
+.vscode/
+.venv/
