@@ -4,7 +4,7 @@
 turning a vague request into a clear problem, requirements and success metrics.*
 
 ## 1. Who is this for?
-A [production / supply-chain planner] at a commercial-vehicle component maker.
+A production / supply-chain planner at a commercial-vehicle component maker.
 Their products are sold to truck and trailer manufacturers, so their volume
 follows how many heavy trucks are being built and sold.
 
