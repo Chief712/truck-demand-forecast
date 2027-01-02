@@ -36,3 +36,36 @@ py -m pip install -r requirements.txt
 
 ## Limits
 Retail truck sales are a proxy for a component supplier's demand, not Hendrickson's own data. Only two major shocks are in the test period, and model differences of 1-3% were not tested for statistical significance.
+
+## Ask-the-Data agent (LLM + SQL)
+A small AI agent that answers plain-English questions about this project's data, for example "Which model had the lowest average error?" It uses the Anthropic API with tool use: the model writes a SQL query, my code runs it, the result goes back to the model, and the model writes the answer.
+ 
+**Files**
+- `prep_agendb.py` adds the forecast results to `truck.db` (tables `forecasts` and `model_results`).
+- `agent.py` is the agent: the system prompt, the `run_sql` tool and the tool-use loop.
+- `eval_agent.py` and `eval_hard.py` are two test sets (11 + 7 questions).
+ 
+**Guardrails** (the model is never trusted to be safe on its own)
+- Only a single `SELECT` or `WITH` statement is accepted; a keyword blocklist rejects everything else.
+- The database is opened read-only, so writes fail even if the text checks are bypassed.
+- Results are capped at 50 rows, and the loop stops after 8 steps.
+- The system prompt tells the model never to state a number it did not get from a query.
+ 
+**Evaluation**
+The correct answer to every test question is computed directly with SQL, not by the AI, and the agent's answer is checked against it. The tests include questions the data cannot answer (predicting next year, U.S. unemployment) and attempts to change the data.
+ 
+| Test set | Questions | Passed |
+|---|---|---|
+| Round 1: basic lookups and refusals | 11 | 11 |
+| Round 2: multi-step, multi-table, traps | 7 | 7 |
+ 
+**Limits.** These are small test sets, and the grader is a simple text check (it looks for the correct number or key words, so it can pass an answer that is partly wrong). A pass rate on 18 questions shows the agent handles these cases; it is not proof of reliability on every question. In its first live run the agent added an unsupported guess that the last month might be "projected"; the data is real reported data.
+
+**Run it**
+```
+py -m pip install -r requirements.txt
+$env:ANTHROPIC_API_KEY = "your key"      # PowerShell; never commit your key
+py prep_agendb.py
+py agent.py "How many months of sales data are in the database?"
+py eval_agent.py
+py eval_hard.py
